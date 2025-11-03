@@ -1,0 +1,202 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <algorithm>
+using namespace std;
+
+//
+// ===== ANIMAL BASE CLASS =====
+//
+class Animal {
+protected:
+    int m_numberLegs;
+    string m_name;
+    vector<string> m_bodyParts;
+
+public:
+    Animal(int numberLegs, string name, vector<string> bodyParts)
+        : m_numberLegs(numberLegs), m_name(name), m_bodyParts(bodyParts) {}
+
+    int getNumberLegs() const { return m_numberLegs; }
+    string getName() const { return m_name; }
+    vector<string> getBodyParts() const { return m_bodyParts; }
+};
+
+//
+// ===== DERIVED CLASSES =====
+//
+class Cow : public Animal {
+public:
+    Cow() : Animal(6, "Cow", {
+        "HEAD", "BODY", "LEFT_FRONT_LEG", "LEFT_BACK_LEG",
+        "RIGHT_FRONT_LEG", "RIGHT_BACK_LEG"
+    }) {}
+};
+
+class Insect : public Animal {
+public:
+    Insect() : Animal(8, "Insect", {
+        "HEAD", "BODY", "LEFT_FRONT_LEG", "LEFT_MIDDLE_LEG",
+        "LEFT_BACK_LEG", "RIGHT_FRONT_LEG", "RIGHT_MIDDLE_LEG", "RIGHT_BACK_LEG"
+    }) {}
+};
+
+//
+// ===== WORD CLASS =====
+//
+class Word {
+private:
+    vector<char> m_currentWord;
+    string m_word;
+
+public:
+    Word(string word) : m_word(word) {
+        m_currentWord.assign(word.size(), '_');
+    }
+
+    string getWord() const {
+        string current;
+        for (char c : m_currentWord) current += c;
+        return current;
+    }
+
+    void addLetter(char letter) {
+        for (size_t i = 0; i < m_word.size(); ++i) {
+            if (m_word[i] == letter)
+                m_currentWord[i] = letter;
+        }
+    }
+
+    bool findLetter(char letter) const {
+        return m_word.find(letter) != string::npos;
+    }
+
+    bool solved() const {
+        return find(m_currentWord.begin(), m_currentWord.end(), '_') == m_currentWord.end();
+    }
+};
+
+//
+// ===== GUESSED LETTERS CLASS =====
+//
+class GuessedLetters {
+private:
+    vector<char> m_guessed;
+
+public:
+    GuessedLetters() {}
+
+    string getLetters() const {
+        string result;
+        for (char c : m_guessed) {
+            result += c;
+            result += ' ';
+        }
+        return result;
+    }
+
+    void addLetter(char letter) {
+        if (find(m_guessed.begin(), m_guessed.end(), letter) == m_guessed.end())
+            m_guessed.push_back(letter);
+    }
+
+    bool alreadyGuessed(char letter) const {
+        return find(m_guessed.begin(), m_guessed.end(), letter) != m_guessed.end();
+    }
+};
+
+//
+// ===== GAME STATE CLASS =====
+//
+class GameState {
+private:
+    vector<string> m_state;
+    vector<string> m_allStates;
+    int m_nextState;
+
+public:
+    GameState(const Animal& animal) {
+        m_allStates = animal.getBodyParts();
+        m_nextState = 0;
+    }
+
+    string getState() const {
+        string result;
+        for (auto& s : m_state) {
+            result += s + " ";
+        }
+        return result;
+    }
+
+    void addState() {
+        if (m_nextState < (int)m_allStates.size()) {
+            m_state.push_back(m_allStates[m_nextState]);
+            m_nextState++;
+        }
+    }
+
+    bool gameOver() const {
+        return m_nextState >= (int)m_allStates.size();
+    }
+};
+
+//
+// ===== MAIN GAME LOOP =====
+//
+int main() {
+    cout << "Welcome to Hang-Animal!" << endl;
+    cout << "Choose your animal (cow/insect): ";
+    string choice;
+    cin >> choice;
+
+    Animal* animal;
+    if (choice == "cow")
+        animal = new Cow();
+    else
+        animal = new Insect();
+
+    cout << "Enter the secret word: ";
+    string secret;
+    cin >> secret;
+
+    Word word(secret);
+    GuessedLetters guesses;
+    GameState state(*animal);
+
+    while (!word.solved() && !state.gameOver()) {
+        cout << "\nWord: " << word.getWord() << endl;
+        cout << "Guessed Letters: " << guesses.getLetters() << endl;
+        cout << "Animal State: " << state.getState() << endl;
+
+        cout << "Guess a letter: ";
+        char guess;
+        cin >> guess;
+        guess = tolower(guess);
+
+        if (guesses.alreadyGuessed(guess)) {
+            cout << "You already guessed that letter!" << endl;
+            continue;
+        }
+
+        guesses.addLetter(guess);
+
+        if (word.findLetter(guess)) {
+            word.addLetter(guess);
+        } else {
+            state.addState();
+            cout << "Wrong guess! Part added to the animal." << endl;
+        }
+    }
+
+    if (word.solved())
+        cout << "\n🎉 You saved the " << animal->getName() << "! The word was '" << secret << "'." << endl;
+    else
+        cout << "\n💀 The " << animal->getName() << " is hung! The word was '" << secret << "'." << endl;
+
+    delete animal;
+    return 0;
+}
+
+
+
+
